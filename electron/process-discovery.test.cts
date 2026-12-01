@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   configuredPattern,
+  listPlatformProcesses,
   mergeMacProcessCommands,
   parseMacCommandList,
   parseMacProcessList,
@@ -52,6 +53,23 @@ test("parses one or many Windows CIM process records", () => {
     rootPids: [100],
   });
   assert.equal(parseWindowsProcessList('{"ProcessId":7,"Name":"ChatGPT.exe"}')[0]?.pid, 7);
+});
+
+test("asks Windows PowerShell for UTF-8 output regardless of the console code page", async () => {
+  let command = "";
+  const processes = await listPlatformProcesses({
+    platform: "win32",
+    run: async (_executable, args) => {
+      command = args.at(-1) ?? "";
+      // 閱 is Big5 0xBE5C, whose 0x5C trail byte broke the JSON. The stub returns
+      // decoded text, so this documents the trigger rather than reproducing it.
+      return {
+        stdout: JSON.stringify({ ProcessId: 8, Name: "stentor-voice.exe", CommandLine: "C:\\語音\\閱讀器.exe" }),
+      };
+    },
+  });
+  assert.match(command, /^\[Console\]::OutputEncoding\s*=\s*\[System\.Text\.Encoding\]::UTF8;/);
+  assert.equal(processes[0]?.command, "C:\\語音\\閱讀器.exe");
 });
 
 test("selects a saved native application by stable executable identity", () => {
