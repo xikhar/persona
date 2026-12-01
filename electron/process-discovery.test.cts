@@ -61,6 +61,8 @@ test("asks Windows PowerShell for UTF-8 output regardless of the console code pa
     platform: "win32",
     run: async (_executable, args) => {
       command = args.at(-1) ?? "";
+      // 閱 is Big5 0xBE5C, whose 0x5C trail byte broke the JSON. The stub returns
+      // decoded text, so this documents the trigger rather than reproducing it.
       return {
         stdout: JSON.stringify({ ProcessId: 8, Name: "stentor-voice.exe", CommandLine: "C:\\語音\\閱讀器.exe" }),
       };
