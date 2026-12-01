@@ -186,8 +186,10 @@ export async function listPlatformProcesses({
     );
   }
   if (platform === 'win32') {
+    // Windows PowerShell writes in the console code page (e.g. Big5), whose
+    // trail bytes can be 0x5C and break JSON; stdout is decoded as UTF-8.
     const command =
-      'Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name,ExecutablePath,CommandLine | ConvertTo-Json -Compress';
+      '[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name,ExecutablePath,CommandLine | ConvertTo-Json -Compress';
     const { stdout } = await run(
       'powershell.exe',
       ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', command],
